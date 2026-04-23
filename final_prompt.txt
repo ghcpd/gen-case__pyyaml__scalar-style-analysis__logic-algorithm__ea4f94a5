@@ -1,0 +1,60 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: yaml/pyyaml
+- Local repo: /tmp/bugbash_gen-case__pyyaml__scalar-style-analysis__logic-algorithm__ea4f94a5_gpt-5.4_173tby_y/repo  (read & edit files here)
+- Docker container: bugbash-21b8f31b  (test here, repo mounted at /repo)
+
+## Problem Statement
+Block text values with leading whitespace get silently corrupted after saving and reloading
+
+I've been using PyYAML to manage configuration files in our deployment system. After a recent update, we started seeing some really confusing data corruption issues.
+
+The problem is that when we dump certain Python data to YAML and then load it back, some text values come back different from what we put in. Specifically, text that starts with space characters seems to lose those leading spaces silently — no errors, no warnings, the data just changes.
+
+Here's a rough example of what we're seeing:
+
+```python
+import yaml
+
+original = {"message": " Hello World\nSecond line\n"}
+result = yaml.safe_load(yaml.dump(original))
+assert original == result  # FAILS - leading space in message is gone
+```
+
+We first noticed it because our email templates started looking wrong — the indentation we carefully put into the message bodies was getting stripped out. It only seems to affect values where PyYAML decides to use the multi-line block notation (the kind with `>` or `|` at the start). Quoted strings seem fine.
+
+This was definitely working before. We're running Python 3.10 on Ubuntu 22.04. I initially thought maybe something changed with how our CI environment handles whitespace or encoding, but I've been able to reproduce it locally too.
+
+Is this a known issue? Could it be related to some YAML spec version change? We really need the round-trip to preserve whitespace faithfully since we use YAML to store code snippets and formatted text.
+
+For now we're working around it by forcing everything to use quoted strings, but that makes our config files much harder to read.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-21b8f31b bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_gen-case__pyyaml__scalar-style-analysis__logic-algorithm__ea4f94a5_gpt-5.4_173tby_y/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-21b8f31b bash -c "cd /repo && python3 -m pytest tests/legacy_tests/test_yaml.py::test_emitter_on_data::spec-09-18.data tests/legacy_tests/test_yaml.py::test_emitter_on_data::spec-09-20.data tests/legacy_tests/test_yaml.py::test_emitter_styles::spec-09-03.data tests/legacy_tests/test_yaml.py::test_emitter_styles::spec-09-09.data tests/legacy_tests/test_yaml.py::test_emitter_styles::spec-09-18.data tests/legacy_tests/test_yaml.py::test_emitter_styles::spec-09-20.data -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__pyyaml__scalar-style-analysis__logic-algorithm__ea4f94a5_gpt-5.4_173tby_y/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__pyyaml__scalar-style-analysis__logic-algorithm__ea4f94a5_gpt-5.4_173tby_y/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-21b8f31b bash -c "cd /repo && python3 -m pytest tests/legacy_tests/test_yaml.py::test_emitter_on_data::spec-09-18.data tests/legacy_tests/test_yaml.py::test_emitter_on_data::spec-09-20.data tests/legacy_tests/test_yaml.py::test_emitter_styles::spec-09-03.data tests/legacy_tests/test_yaml.py::test_emitter_styles::spec-09-09.data tests/legacy_tests/test_yaml.py::test_emitter_styles::spec-09-18.data tests/legacy_tests/test_yaml.py::test_emitter_styles::spec-09-20.data -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__pyyaml__scalar-style-analysis__logic-algorithm__ea4f94a5_gpt-5.4_173tby_y/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
