@@ -1141,9 +1141,10 @@ def _determine_block_hints(text, indent=2):
     """
     hints = ''
     if text:
-        # Check if first character is a line break that requires
-        # an explicit indentation indicator
-        if text[0] in '\n\x85\u2028\u2029':
+        # Leading spaces and line breaks need an explicit indentation
+        # indicator so the first content line is parsed with the
+        # intended block indentation.
+        if text[0] in ' \n\x85\u2028\u2029':
             hints += str(indent)
         if text[-1] not in '\n\x85\u2028\u2029':
             hints += '-'
